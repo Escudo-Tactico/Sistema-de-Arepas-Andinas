@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crear cuenta — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container" style="padding:40px 0 64px; max-width:620px;">
+    <div class="card" style="padding:32px;">
+      <span class="badge badge-gold">Nuevo cliente</span>
+      <h1 style="margin:12px 0 8px;">Crea tu cuenta</h1>
+      <p style="color:var(--ink-secondary); margin-bottom:24px;">Completa tus datos para hacer pedidos más rápido.</p>
+
+      <form id="register-form">
+        <div class="field">
+          <label for="nombre_completo">Nombre completo</label>
+          <input type="text" id="nombre_completo" required placeholder="Ej. Valentina Paredes" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="usuario">Nombre de usuario</label>
+            <input type="text" id="usuario" required placeholder="ej. valen_andina" />
+          </div>
+          <div class="field">
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo" required placeholder="valentina@correo.com" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="telefono">Teléfono</label>
+            <input type="text" id="telefono" placeholder="0414-0000000" />
+          </div>
+          <div class="field">
+            <label for="direccion">Dirección de entrega</label>
+            <input type="text" id="direccion" placeholder="Av. Principal, sector..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="clave">Contraseña segura</label>
+          <input type="password" id="clave" required placeholder="Mínimo 8 caracteres, mayúscula, número y símbolo" />
+          <div class="password-meter">
+            <div class="password-meter-bar">
+              <div id="pwd-fill" class="password-meter-fill"></div>
+            </div>
+            <span id="pwd-text" class="password-meter-text">Ingresa una contraseña para evaluar su seguridad.</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Registrarme</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('registro');
+    renderFooter();
+
+    const pwdInput = document.getElementById('clave');
+    const pwdFill = document.getElementById('pwd-fill');
+    const pwdText = document.getElementById('pwd-text');
+
+    pwdInput.addEventListener('input', () => {
+      const info = evaluatePasswordStrength(pwdInput.value);
+      pwdFill.style.width = info.pct;
+      pwdFill.style.backgroundColor = info.color;
+      pwdText.textContent = info.label;
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nombre_completo: document.getElementById('nombre_completo').value.trim(),
+        usuario: document.getElementById('usuario').value.trim(),
+        correo: document.getElementById('correo').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        direccion: document.getElementById('direccion').value.trim(),
+        clave: pwdInput.value
+      };
+
+      try {
+        await apiFetch('auth.register', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        showToast('Cuenta creada con éxito. Ahora puedes iniciar sesión.', 'success');
+        window.location.href = 'login.html';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

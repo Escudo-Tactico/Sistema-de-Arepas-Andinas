@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Paleta andina */
+  --bg-cream: #FAF5EC;
+  --bg-surface: #FFFFFF;
+  --bg-sand: #F2E8D5;
+  --bg-earth: #2A1E17;
+  --bg-earth-soft: #3D2C22;
+
+  --ink-primary: #231812;
+  --ink-secondary: #5C493E;
+  --ink-muted: #857063;
+  --ink-inverse: #FAF5EC;
+
+  --accent-terracotta: #C84B25;
+  --accent-terracotta-hover: #A93B19;
+  --accent-gold: #D49A2A;
+  --accent-gold-soft: #FBF1D8;
+  --accent-forest: #2E6F4E;
+  --accent-forest-soft: #E5F3EC;
+  --accent-danger: #B93227;
+  --accent-danger-soft: #FBE9E7;
+
+  --border-subtle: #E5D8C3;
+  --border-strong: #CBB89C;
+
+  /* Tipografía (máx. 2 familias) */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radio único consistente en todo el sistema */
+  --radius: 14px;
+
+  /* Espaciado generoso */
+  --space-xs: 8px;
+  --space-sm: 14px;
+  --space-md: 20px;
+  --space-lg: 32px;
+  --space-xl: 56px;
+  --space-2xl: 88px;
+
+  /* Sombras suaves */
+  --shadow-sm: 0 2px 8px rgba(35, 24, 18, 0.05);
+  --shadow-md: 0 10px 28px rgba(35, 24, 18, 0.09);
+  --shadow-lg: 0 20px 48px rgba(35, 24, 18, 0.16);
+}

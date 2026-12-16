@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="section">
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
+        <div>
+          <span class="badge badge-gold">Administración</span>
+          <h1 style="margin:6px 0 0;">Panel de Arepas Andinas</h1>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="admin-logout">Cerrar sesión</button>
+      </div>
+
+      <div class="grid-3" id="kpi-grid" style="margin-bottom:32px;">
+        <div class="card">
+          <span class="badge badge-neutral">Pedidos hoy</span>
+          <h2 id="kpi-orders" style="margin:10px 0 0;">0</h2>
+        </div>
+        <div class="card">
+          <span class="badge badge-gold">Ventas acumuladas</span>
+          <h2 id="kpi-sales" style="margin:10px 0 0;">$0.00</h2>
+        </div>
+        <div class="card">
+          <span class="badge badge-success">Productos activos</span>
+          <h2 id="kpi-products" style="margin:10px 0 0;">0</h2>
+        </div>
+      </div>
+
+      <h2 style="margin-bottom:12px;">Pedidos recientes</h2>
+      <div class="table-wrap" style="margin-bottom:32px;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cliente</th>
+              <th>Total</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-tbody">
+            <tr><td colspan="4">Cargando pedidos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-bottom:12px;">Bitácora de actividad</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Usuario</th>
+              <th>Evento</th>
+              <th>IP</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr><td colspan="5">Cargando bitácora...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('admin');
+    renderFooter();
+
+    const u = SessionStore.getUser();
+    if (!u || u.rol !== 'admin') {
+      window.location.href = 'login.html';
+    }
+
+    document.getElementById('admin-logout').addEventListener('click', () => {
+      SessionStore.clearToken();
+      window.location.href = 'login.html';
+    });
+
+    async function loadAdminDashboard() {
+      try {
+        const dash = await apiFetch('admin.summary');
+        document.getElementById('kpi-orders').textContent = dash.total_pedidos ?? 0;
+        document.getElementById('kpi-sales').textContent = `$${Number(dash.ventas_totales ?? 0).toFixed(2)}`;
+        document.getElementById('kpi-products').textContent = dash.productos_activos ?? 0;
+
+        const ordersBody = document.getElementById('admin-orders-tbody');
+        const pedidos = dash.pedidos || [];
+        ordersBody.innerHTML = pedidos.length
+          ? pedidos.map(p => `
+              <tr>
+                <td>#${p.id}</td>
+                <td>${escapeHtml(p.cliente || p.usuario || '')}</td>
+                <td>$${Number(p.total).toFixed(2)}</td>
+                <td><span class="badge badge-neutral">${escapeHtml(p.estado)}</span></td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="4">Sin pedidos registrados.</td></tr>`;
+
+        const auditRes = await apiFetch('admin.audit');
+        const auditBody = document.getElementById('audit-tbody');
+        const eventos = auditRes.eventos || [];
+        auditBody.innerHTML = eventos.length
+          ? eventos.map(ev => `
+              <tr>
+                <td>${escapeHtml(ev.fecha || '')}</td>
+                <td>${escapeHtml(ev.usuario || '')}</td>
+                <td>${escapeHtml(ev.evento || '')}</td>
+                <td>${escapeHtml(ev.ip || '')}</td>
+                <td>${escapeHtml(ev.detalle || '')}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="5">Sin eventos en bitácora.</td></tr>`;
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    loadAdminDashboard();
+  </script>
+</body>
+</html>

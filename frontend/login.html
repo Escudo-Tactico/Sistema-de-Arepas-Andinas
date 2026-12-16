@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar sesión — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container auth-layout">
+    <div class="card" style="padding:32px;">
+      <span class="badge badge-gold">Acceso al sistema</span>
+      <h1 style="margin:12px 0 8px;">Bienvenido de vuelta</h1>
+      <p style="color:var(--ink-secondary); margin-bottom:24px;">Ingresa con tu usuario o correo electrónico.</p>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="identificador">Usuario o correo</label>
+          <input type="text" id="identificador" name="identificador" required placeholder="ej. admin o correo@ejemplo.com" />
+        </div>
+
+        <div class="field">
+          <label for="clave">Contraseña</label>
+          <input type="password" id="clave" name="clave" required placeholder="Tu contraseña" />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:0.9rem;">
+          <a href="recuperar.html" style="color:var(--accent-terracotta); text-decoration:none; font-weight:600;">¿Olvidaste tu contraseña o usuario?</a>
+          <a href="registro.html" style="color:var(--ink-secondary); text-decoration:none;">Crear cuenta</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+      </form>
+    </div>
+
+    <div class="photo-overlay-card">
+      <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80" alt="Mesa andina con comida tradicional" />
+      <div class="photo-overlay-content">
+        <h3>Tus pedidos siempre a la mano</h3>
+        <p style="margin:0; opacity:0.92;">Revisa el estado de tus órdenes o administra el catálogo si eres administrador.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('login');
+    renderFooter();
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identificador = document.getElementById('identificador').value.trim();
+      const clave = document.getElementById('clave').value;
+
+      try {
+        const data = await apiFetch('auth.login', {
+          method: 'POST',
+          body: JSON.stringify({ identificador, clave })
+        });
+        SessionStore.setToken(data.token);
+        SessionStore.setUser(data.usuario);
+        showToast(`¡Hola, ${data.usuario.nombre_completo}!`, 'success');
+        window.location.href = data.usuario.rol === 'admin' ? 'admin.html' : 'cuenta.html';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
