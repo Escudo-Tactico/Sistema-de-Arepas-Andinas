@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menú — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="section">
+    <div class="container">
+      <div style="margin-bottom:24px;">
+        <h1 style="margin-bottom:8px;">Nuestro menú</h1>
+        <p style="margin:0; color:var(--ink-secondary);">Filtra por categoría y arma tu pedido en segundos.</p>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Categorías del menú">
+        <button type="button" class="btn btn-primary btn-sm" data-cat="todas">Todas</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-cat="tradicional">Tradicionales</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-cat="especial">Especiales</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-cat="vegetariana">Vegetarianas</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-cat="bebida">Bebidas</button>
+      </div>
+
+      <div id="menu-grid" class="grid-3"></div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('menu');
+    renderFooter();
+
+    const sampleMenu = [
+      { id: 1, nombre: 'Arepa Reina Andina', categoria: 'tradicional', precio: 4.50, descripcion: 'Pollo desmechado, aguacate y crema suave.' },
+      { id: 2, nombre: 'Arepa Páramo Real', categoria: 'especial', precio: 5.50, descripcion: 'Carne mechada, queso blanco y plátano maduro.' },
+      { id: 3, nombre: 'Arepa Cuajada y Papelón', categoria: 'vegetariana', precio: 4.00, descripcion: 'Queso fresco con toque de papelón andino.' },
+      { id: 4, nombre: 'Chicha de Maíz Andina', categoria: 'bebida', precio: 2.75, descripcion: 'Bebida fría artesanal con canela y clavo.' }
+    ];
+
+    let allProducts = [];
+    let currentCat = 'todas';
+
+    function renderProducts() {
+      const grid = document.getElementById('menu-grid');
+      const filtered = currentCat === 'todas'
+        ? allProducts
+        : allProducts.filter(p => p.categoria === currentCat);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="card"><p style="margin:0;">No hay productos en esta categoría por ahora.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <article class="product-card">
+          <div class="product-card-body">
+            <div>
+              <span class="badge badge-neutral">${escapeHtml(p.categoria)}</span>
+              <h3 style="margin:10px 0 6px;">${escapeHtml(p.nombre)}</h3>
+              <p style="margin:0; color:var(--ink-secondary); font-size:0.92rem;">${escapeHtml(p.descripcion)}</p>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px;">
+              <span class="price-tag">$${Number(p.precio).toFixed(2)}</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick='CartStore.addItem(${JSON.stringify({ id: p.id, nombre: p.nombre, precio: p.precio })})'>Agregar al pedido</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.filter-bar button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentCat = btn.dataset.cat;
+        document.querySelectorAll('.filter-bar button').forEach(b => {
+          b.className = b === btn ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+        });
+        renderProducts();
+      });
+    });
+
+    async function initMenu() {
+      const grid = document.getElementById('menu-grid');
+      grid.innerHTML = `
+        <div class="skeleton" style="height:200px;"></div>
+        <div class="skeleton" style="height:200px;"></div>
+        <div class="skeleton" style="height:200px;"></div>
+      `;
+      try {
+        const data = await apiFetch('catalog.list');
+        allProducts = data.productos || sampleMenu;
+      } catch {
+        allProducts = sampleMenu;
+      }
+      renderProducts();
+    }
+
+    initMenu();
+  </script>
+</body>
+</html>

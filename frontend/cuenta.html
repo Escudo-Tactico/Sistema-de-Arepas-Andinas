@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi cuenta — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="section">
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:28px;">
+        <div>
+          <h1 style="margin-bottom:4px;">Mi cuenta</h1>
+          <p id="account-greeting" style="margin:0; color:var(--ink-secondary);"></p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="logout-btn">Cerrar sesión</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:32px;">
+        <div class="card">
+          <h3>Mis datos</h3>
+          <form id="profile-form">
+            <div class="field">
+              <label for="p-nombre">Nombre completo</label>
+              <input type="text" id="p-nombre" required />
+            </div>
+            <div class="field">
+              <label for="p-telefono">Teléfono</label>
+              <input type="text" id="p-telefono" />
+            </div>
+            <div class="field">
+              <label for="p-direccion">Dirección</label>
+              <input type="text" id="p-direccion" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Seguridad</h3>
+          <form id="password-form">
+            <div class="field">
+              <label for="clave-actual">Contraseña actual</label>
+              <input type="password" id="clave-actual" required />
+            </div>
+            <div class="field">
+              <label for="clave-nueva">Nueva contraseña</label>
+              <input type="password" id="clave-nueva" required />
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Actualizar contraseña</button>
+          </form>
+        </div>
+      </div>
+
+      <h2 style="margin-bottom:14px;">Mis pedidos</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th># Pedido</th>
+              <th>Fecha</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="5">Cargando pedidos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('cuenta');
+    renderFooter();
+
+    const currentUser = SessionStore.getUser();
+    if (!currentUser) {
+      window.location.href = 'login.html';
+    } else {
+      document.getElementById('account-greeting').textContent = `Sesión activa como @${currentUser.usuario} (${currentUser.correo})`;
+      document.getElementById('p-nombre').value = currentUser.nombre_completo || '';
+      document.getElementById('p-telefono').value = currentUser.telefono || '';
+      document.getElementById('p-direccion').value = currentUser.direccion || '';
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      SessionStore.clearToken();
+      showToast('Sesión cerrada.', 'info');
+      window.location.href = 'login.html';
+    });
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch('auth.profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            nombre_completo: document.getElementById('p-nombre').value.trim(),
+            telefono: document.getElementById('p-telefono').value.trim(),
+            direccion: document.getElementById('p-direccion').value.trim()
+          })
+        });
+        if (res.usuario) SessionStore.setUser(res.usuario);
+        showToast('Datos actualizados.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('auth.password', {
+          method: 'PUT',
+          body: JSON.stringify({
+            clave_actual: document.getElementById('clave-actual').value,
+            clave_nueva: document.getElementById('clave-nueva').value
+          })
+        });
+        document.getElementById('password-form').reset();
+        showToast('Contraseña cambiada con éxito.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function loadMyOrders() {
+      const tbody = document.getElementById('orders-tbody');
+      try {
+        const data = await apiFetch('orders.mine');
+        const pedidos = data.pedidos || [];
+        if (pedidos.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5">Todavía no has realizado pedidos.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = pedidos.map(p => `
+          <tr>
+            <td>#${p.id}</td>
+            <td>${escapeHtml(p.creado_en || '')}</td>
+            <td>$${Number(p.total).toFixed(2)}</td>
+            <td><span class="badge badge-neutral">${escapeHtml(p.estado)}</span></td>
+            <td>
+              ${p.estado === 'pendiente'
+                ? `<button type="button" class="btn btn-secondary btn-sm" onclick="cancelOrder(${p.id})">Cancelar</button>`
+                : '—'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function cancelOrder(id) {
+      try {
+        await apiFetch('orders.cancel', {
+          method: 'POST',
+          body: JSON.stringify({ pedido_id: id })
+        });
+        showToast(`Pedido #${id} cancelado.`, 'success');
+        loadMyOrders();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    loadMyOrders();
+  </script>
+</body>
+</html>

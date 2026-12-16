@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recuperar acceso — Arepas Andinas</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container" style="padding:40px 0 64px; max-width:640px;">
+    <div class="card" style="padding:32px; margin-bottom:24px;">
+      <span class="badge badge-gold">Paso 1 · Solicitud</span>
+      <h1 style="margin:12px 0 8px;">Recuperar usuario o contraseña</h1>
+      <p style="color:var(--ink-secondary); margin-bottom:20px;">Escribe el correo asociado a tu cuenta para generar un código de restablecimiento.</p>
+
+      <form id="request-reset-form">
+        <div class="field">
+          <label for="correo">Correo electrónico</label>
+          <input type="email" id="correo" required placeholder="tu@correo.com" />
+        </div>
+        <button type="submit" class="btn btn-primary">Solicitar código</button>
+      </form>
+      <div id="reset-token-box" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="card" style="padding:32px;">
+      <span class="badge badge-neutral">Paso 2 · Nueva clave</span>
+      <h2 style="margin:12px 0 8px;">Restablecer contraseña</h2>
+      <form id="confirm-reset-form">
+        <div class="field">
+          <label for="token">Código / Token de recuperación</label>
+          <input type="text" id="token" required placeholder="Pega aquí el token recibido" />
+        </div>
+        <div class="field">
+          <label for="nueva_clave">Nueva contraseña</label>
+          <input type="password" id="nueva_clave" required placeholder="Mínimo 8 caracteres" />
+        </div>
+        <button type="submit" class="btn btn-secondary">Guardar nueva contraseña</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('recuperar');
+    renderFooter();
+
+    document.getElementById('request-reset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const correo = document.getElementById('correo').value.trim();
+      try {
+        const res = await apiFetch('auth.forgot', {
+          method: 'POST',
+          body: JSON.stringify({ correo })
+        });
+        showToast(res.mensaje || 'Solicitud procesada.', 'success');
+        if (res.token_demo) {
+          document.getElementById('reset-token-box').innerHTML = `
+            <div class="badge badge-gold">Token generado (modo pruebas): ${escapeHtml(res.token_demo)}</div>
+          `;
+          document.getElementById('token').value = res.token_demo;
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('confirm-reset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('token').value.trim();
+      const nueva_clave = document.getElementById('nueva_clave').value;
+      try {
+        await apiFetch('auth.reset', {
+          method: 'POST',
+          body: JSON.stringify({ token, nueva_clave })
+        });
+        showToast('Contraseña actualizada. Ya puedes iniciar sesión.', 'success');
+        window.location.href = 'login.html';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

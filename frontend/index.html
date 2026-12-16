@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arepas Andinas — Tradición de montaña</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="badge badge-gold" style="margin-bottom:14px;">Maíz pilado y fogón andino</span>
+          <h1 style="font-size: clamp(2.1rem, 4vw, 3.2rem);">Arepas calientes con alma de los Andes.</h1>
+          <p style="color:var(--ink-secondary); font-size:1.05rem; margin-bottom:24px;">
+            Masa recién molida, quesos de altura, carnes mechadas a fuego lento y bebidas artesanales listas para pedir en segundos.
+          </p>
+          <a href="menu.html" class="btn btn-primary">Explorar el menú</a>
+        </div>
+
+        <div class="photo-overlay-card">
+          <img src="https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80" alt="Arepa andina recién servida" />
+          <div class="photo-overlay-content">
+            <span class="badge badge-gold">Especialidad de la casa</span>
+            <h3 style="margin:8px 0 4px;">Arepa Páramo Real</h3>
+            <p style="margin:0; font-size:0.9rem; opacity:0.92;">Queso telita, carne mechada y ají dulce de la casa.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-sand">
+      <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:28px;">
+          <div>
+            <h2 style="margin-bottom:6px;">Favoritas del fogón</h2>
+            <p style="margin:0; color:var(--ink-secondary);">Las más pedidas esta semana por nuestros clientes.</p>
+          </div>
+          <a href="menu.html" class="btn btn-secondary btn-sm">Ver todas</a>
+        </div>
+        <div id="featured-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid-3">
+        <div class="card">
+          <span class="badge badge-neutral">01 · Origen</span>
+          <h3 style="margin-top:12px;">Maíz seleccionado</h3>
+          <p style="color:var(--ink-secondary); margin:0;">Granos escogidos para lograr una corteza dorada y un interior suave.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-neutral">02 · Preparación</span>
+          <h3 style="margin-top:12px;">Cocción al momento</h3>
+          <p style="color:var(--ink-secondary); margin:0;">Cada arepa sale caliente de la plancha cuando confirmas tu orden.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-neutral">03 · Sabor</span>
+          <h3 style="margin-top:12px;">Recetas de familia</h3>
+          <p style="color:var(--ink-secondary); margin:0;">Combinaciones clásicas andinas y opciones vegetarianas bien balanceadas.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    renderNavbar('inicio');
+    renderFooter();
+
+    const fallbackFeatured = [
+      { id: 1, nombre: 'Arepa Reina Andina', categoria: 'tradicional', precio: 4.50, descripcion: 'Pollo desmechado, aguacate maduro y nata fresca.' },
+      { id: 2, nombre: 'Arepa Páramo Real', categoria: 'especial', precio: 5.50, descripcion: 'Carne mechada jugosa, queso blanco rallado y tajadas.' },
+      { id: 3, nombre: 'Arepa Cuajada y Papelón', categoria: 'vegetariana', precio: 4.00, descripcion: 'Queso fresco tierno con toque suave de melado de papelón.' }
+    ];
+
+    async function loadFeatured() {
+      const grid = document.getElementById('featured-grid');
+      grid.innerHTML = `
+        <div class="skeleton" style="height:220px;"></div>
+        <div class="skeleton" style="height:220px;"></div>
+        <div class="skeleton" style="height:220px;"></div>
+      `;
+
+      let items = fallbackFeatured;
+      try {
+        const data = await apiFetch('catalog.list');
+        if (Array.isArray(data.productos) && data.productos.length > 0) {
+          items = data.productos.slice(0, 3);
+        }
+      } catch {
+        // Usa respaldo local mientras el backend no está conectado
+      }
+
+      grid.innerHTML = items.map(p => `
+        <article class="product-card">
+          <div class="product-card-body">
+            <div>
+              <span class="badge badge-gold">${escapeHtml(p.categoria)}</span>
+              <h3 style="margin:10px 0 6px;">${escapeHtml(p.nombre)}</h3>
+              <p style="margin:0; color:var(--ink-secondary); font-size:0.92rem;">${escapeHtml(p.descripcion)}</p>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px;">
+              <span class="price-tag">$${Number(p.precio).toFixed(2)}</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick='CartStore.addItem(${JSON.stringify({ id: p.id, nombre: p.nombre, precio: p.precio })})'>Agregar</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    loadFeatured();
+  </script>
+</body>
+</html>
